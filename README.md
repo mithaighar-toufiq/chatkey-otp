@@ -1,0 +1,165 @@
+# ChatKey OTP
+
+Free, self-hosted WhatsApp OTP gateway. Stop paying for SMS OTP APIs:
+this sends one-time codes through your own secondary WhatsApp number.
+
+Built by MITHAIGHAR TOUFIQ
+
+## Features
+
+- Express API: send and verify 6-digit OTPs
+- OTPs stored only as salted SHA-256 hashes, 5 minute expiry,
+  max 5 verify attempts, one-time use
+- API key auth per app; keys stored only as SHA-256 hashes in config
+- WhatsApp login with the 8-digit pairing code (no QR scan),
+  powered by Baileys (@whiskeysockets/baileys)
+- Anti-ban queue: one message at a time, randomized 3-8 second gap
+  between messages, configurable daily cap
+- Demo mode: runs with no WhatsApp number at all, OTP prints in the
+  console so you can test the full flow first
+
+## Warning
+
+Use a secondary WhatsApp number, never your main number. This uses an
+unofficial WhatsApp connection, so WhatsApp can ban the number if it
+looks like spam. The anti-ban queue reduces the risk, it does not
+remove it. Send OTPs only to users who asked for them.
+
+## Setup
+
+1. Install Node.js 18 or newer.
+2. Install dependencies:
+
+   ```
+   npm install
+   ```
+
+3. Copy the example env file and edit it:
+
+   ```
+   cp .env.example .env
+   ```
+
+4. Try demo mode first (no WhatsApp needed):
+
+   ```
+   npm start
+   ```
+
+   Demo mode is on by default. The demo API key is `demo-secret-key`.
+
+5. Send a test OTP:
+
+   ```
+   curl -X POST http://localhost:3000/api/otp/send \
+     -H "Content-Type: application/json" \
+     -H "x-api-key: demo-secret-key" \
+     -d "{\"phone\":\"919876543210\",\"app\":\"demo\"}"
+   ```
+
+   The OTP appears in the server console. Verify it:
+
+   ```
+   curl -X POST http://localhost:3000/api/otp/verify \
+     -H "Content-Type: application/json" \
+     -H "x-api-key: demo-secret-key" \
+     -d "{\"phone\":\"919876543210\",\"code\":\"123456\",\"app\":\"demo\"}"
+   ```
+
+   Or run the automatic smoke test:
+
+   ```
+   npm test
+   ```
+
+## Real WhatsApp mode
+
+1. In `.env` set:
+   - `DEMO_MODE=false`
+   - `WA_PHONE_NUMBER=` your secondary number with country code,
+     digits only (example: `919876543210`)
+2. Create a real API key for each app. Pick a secret, hash it:
+
+   ```
+   node -e "console.log(require('crypto').createHash('sha256').update('YOUR_SECRET_KEY').digest('hex'))"
+   ```
+
+   Put the hash in `.env`:
+
+   ```
+   API_KEYS=myapp:the_hash_you_generated
+   ```
+
+   Your app sends the plain secret in the `x-api-key` header.
+   Only the hash is stored on the server.
+3. Start the server:
+
+   ```
+   npm start
+   ```
+
+4. The console prints an 8-digit pairing code. On the phone with the
+   secondary number: WhatsApp, Settings, Linked Devices, Link a
+   Device, "Link with phone number instead", then enter the code.
+5. Once the console says connected, OTPs go out on WhatsApp through
+   the anti-ban queue.
+
+Login session is saved in the `auth_info` folder. Keep it private and
+never commit it. To unlink, delete that folder and pair again.
+
+## API
+
+All OTP routes need the `x-api-key` header.
+
+### POST /api/otp/send
+
+Body: `{ "phone": "919876543210", "app": "myapp" }`
+
+`phone` must include the country code, digits only. `app` is optional;
+it defaults to the app name tied to your API key and is used in the
+message text and OTP lookup.
+
+Response: `{ "ok": true, "message": "OTP sent on WhatsApp.", "expiresInMinutes": 5 }`
+
+### POST /api/otp/verify
+
+Body: `{ "phone": "919876543210", "code": "123456", "app": "myapp" }`
+
+Response: `{ "ok": true, "message": "OTP verified." }`
+Wrong, expired, or over-attempted codes return `ok: false` with a reason.
+
+### GET /health
+
+Returns mode, WhatsApp connection state, and queue stats
+(sent today, daily cap, remaining).
+
+## Configuration (.env)
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| PORT | 3000 | Server port |
+| DEMO_MODE | true | true prints OTPs in console, false sends on WhatsApp |
+| WA_PHONE_NUMBER | empty | Secondary number for pairing-code login |
+| API_KEYS | demo key | appName:sha256hash pairs, comma separated |
+| QUEUE_MIN_DELAY_MS | 3000 | Minimum gap between messages |
+| QUEUE_MAX_DELAY_MS | 8000 | Maximum gap between messages |
+| DAILY_MESSAGE_CAP | 200 | Max messages per day |
+| OTP_EXPIRY_MINUTES | 5 | OTP lifetime |
+| OTP_MAX_ATTEMPTS | 5 | Wrong tries before the OTP is killed |
+
+## Project structure
+
+```
+src/server.js     Express API (send, verify, health)
+src/whatsapp.js   Baileys connection + pairing-code login
+src/queue.js      Anti-ban queue (random delay + daily cap)
+src/otp-store.js  Hashed OTP storage with expiry and attempts
+src/config.js     .env loading and settings
+test/smoke-test.js  End-to-end demo mode test
+```
+
+## License
+
+MIT
+
+Built by MITHAIGHAR TOUFIQ
