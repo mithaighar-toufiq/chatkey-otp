@@ -17,6 +17,8 @@ Built by MITHAIGHAR TOUFIQ
   between messages, configurable daily cap
 - Demo mode: runs with no WhatsApp number at all, OTP prints in the
   console so you can test the full flow first
+- Dashboard UI at `/dashboard`: connection status, pairing code,
+  send/verify test forms, live log, and stats
 
 ## Warning
 
@@ -72,6 +74,33 @@ remove it. Send OTPs only to users who asked for them.
    npm test
    ```
 
+## Dashboard
+
+Start the server (`npm start`), then open:
+
+```
+http://localhost:3000/dashboard
+```
+
+The dashboard shows:
+
+- Connection status (demo mode, WhatsApp connected, or not connected)
+- The 8-digit pairing code in real mode, so you do not need the
+  server console to link your number
+- Stats: OTPs sent today, messages in queue, daily cap
+- Send OTP and Verify OTP test forms (API key field included;
+  demo default is `demo-secret-key`)
+- A live log of status changes and test results
+
+It refreshes status automatically every 3 seconds from
+`GET /api/status`, which returns `connected`, `demoMode`,
+`queueLength`, `sentToday`, `dailyCap`, and `pairingCode`.
+
+Note: the dashboard has no login of its own. Run it on your own
+machine or behind your own protection; do not expose it publicly
+as-is, because anyone who can open it can use the test forms with
+an API key they enter.
+
 ## Real WhatsApp mode
 
 1. In `.env` set:
@@ -98,7 +127,8 @@ remove it. Send OTPs only to users who asked for them.
    npm start
    ```
 
-4. The console prints an 8-digit pairing code. On the phone with the
+4. An 8-digit pairing code appears in the console and on the
+   dashboard (`http://localhost:3000/dashboard`). On the phone with the
    secondary number: WhatsApp, Settings, Linked Devices, Link a
    Device, "Link with phone number instead", then enter the code.
 5. Once the console says connected, OTPs go out on WhatsApp through
@@ -133,6 +163,16 @@ Wrong, expired, or over-attempted codes return `ok: false` with a reason.
 Returns mode, WhatsApp connection state, and queue stats
 (sent today, daily cap, remaining).
 
+### GET /api/status
+
+Dashboard status feed. Returns `connected`, `demoMode`,
+`queueLength`, `sentToday`, `dailyCap`, and `pairingCode`
+(null in demo mode or once WhatsApp is linked).
+
+### GET /dashboard
+
+Serves the dashboard UI (`public/dashboard.html`).
+
 ## Configuration (.env)
 
 | Variable | Default | Meaning |
@@ -150,7 +190,8 @@ Returns mode, WhatsApp connection state, and queue stats
 ## Project structure
 
 ```
-src/server.js     Express API (send, verify, health)
+public/dashboard.html  Dashboard UI (status, pairing code, test forms, log)
+src/server.js     Express API (send, verify, health, status, dashboard)
 src/whatsapp.js   Baileys connection + pairing-code login
 src/queue.js      Anti-ban queue (random delay + daily cap)
 src/otp-store.js  Hashed OTP storage with expiry and attempts

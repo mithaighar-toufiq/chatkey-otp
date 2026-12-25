@@ -16,6 +16,7 @@
 
 let sock = null;
 let connected = false;
+let pairingCode = null;
 
 async function connectWhatsApp({ authDir, phoneNumber }) {
   // Loaded lazily so demo mode never needs Baileys at runtime.
@@ -32,7 +33,7 @@ async function connectWhatsApp({ authDir, phoneNumber }) {
     auth: state,
     logger: pino({ level: 'silent' }),
     printQRInTerminal: false,
-    browser: ['TOUSI OTP Gateway', 'Chrome', '1.0.0'],
+    browser: ['ChatKey OTP', 'Chrome', '1.0.0'],
   });
 
   sock.ev.on('creds.update', saveCreds);
@@ -45,6 +46,7 @@ async function connectWhatsApp({ authDir, phoneNumber }) {
     // Small wait so the socket is ready before asking for the code.
     await new Promise((r) => setTimeout(r, 3000));
     const code = await sock.requestPairingCode(phoneNumber);
+    pairingCode = code;
     console.log('');
     console.log('==================================================');
     console.log('  WhatsApp pairing code: ' + code);
@@ -59,6 +61,7 @@ async function connectWhatsApp({ authDir, phoneNumber }) {
     const { connection, lastDisconnect } = update;
     if (connection === 'open') {
       connected = true;
+      pairingCode = null;
       console.log('[whatsapp] Connected. Ready to send OTPs.');
     }
     if (connection === 'close') {
@@ -86,10 +89,16 @@ function isConnected() {
   return connected && sock !== null;
 }
 
+// Latest 8-digit pairing code, or null when linked / not requested yet.
+// Shown on the dashboard so pairing does not need the server console.
+function getPairingCode() {
+  return pairingCode;
+}
+
 async function sendWhatsAppMessage(phone, text) {
   if (!isConnected()) throw new Error('WhatsApp is not connected yet.');
   const jid = phone.replace(/\D/g, '') + '@s.whatsapp.net';
   await sock.sendMessage(jid, { text });
 }
 
-module.exports = { connectWhatsApp, isConnected, sendWhatsAppMessage };
+module.exports = { connectWhatsApp, isConnected, getPairingCode, sendWhatsAppMessage };

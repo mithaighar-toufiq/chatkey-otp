@@ -6,6 +6,8 @@
  * Built by MITHAIGHAR TOUFIQ
  *
  * Endpoints:
+ *   GET  /dashboard       -> dashboard UI (public/dashboard.html)
+ *   GET  /api/status      -> connection, queue, stats, pairing code
  *   GET  /health          -> server + queue status
  *   POST /api/otp/send    -> { phone, app }  (header: x-api-key)
  *   POST /api/otp/verify  -> { phone, code, app? } (header: x-api-key)
@@ -14,6 +16,7 @@
  * The OTP is printed in this console so you can test end to end.
  */
 
+const path = require('path');
 const express = require('express');
 const { config, sha256 } = require('./config');
 const { OtpStore } = require('./otp-store');
@@ -51,7 +54,28 @@ function cleanPhone(phone) {
   return String(phone || '').replace(/\D/g, '');
 }
 
+// Demo sends never enter the anti-ban queue, so count them separately
+// for the dashboard "sent today" stat.
+let demoSentToday = 0;
+
 // ---- Routes -------------------------------------------------------------
+
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'dashboard.html'));
+});
+
+app.get('/api/status', (req, res) => {
+  const stats = queue.stats();
+  res.json({
+    ok: true,
+    connected: config.demoMode ? false : whatsapp.isConnected(),
+    demoMode: config.demoMode,
+    queueLength: stats.queued,
+    sentToday: stats.sentToday + demoSentToday,
+    dailyCap: stats.dailyCap,
+    pairingCode: config.demoMode ? null : whatsapp.getPairingCode(),
+  });
+});
 
 app.get('/health', (req, res) => {
   res.json({
@@ -77,6 +101,7 @@ app.post('/api/otp/send', requireApiKey, async (req, res) => {
 
   try {
     if (config.demoMode) {
+      demoSentToday += 1;
       console.log(`[demo] OTP for ${phone} (app: ${appName}) is: ${code}`);
     } else {
       // Goes through the anti-ban queue: randomized 3-8s gap, daily cap.
@@ -124,6 +149,7 @@ async function start() {
   }
   app.listen(config.port, () => {
     console.log(`ChatKey OTP running on http://localhost:${config.port}`);
+    console.log(`Dashboard: http://localhost:${config.port}/dashboard`);
     console.log('Built by MITHAIGHAR TOUFIQ');
   });
 }

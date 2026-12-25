@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatKey OTP Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0b0f14;
+    color: #e6edf3;
+    min-height: 100vh;
+    padding: 24px 16px 40px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px; flex: none;
+    background: linear-gradient(135deg, #128c7e, #25d366);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 20px; color: #06281c;
+  }
+  h1 { font-size: 24px; letter-spacing: .2px; }
+  .subtitle { color: #8b98a5; font-size: 13px; margin-top: 2px; }
+  .badge {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: #131a22; border: 1px solid #22303d;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #8b98a5; flex: none; }
+  .dot.on { background: #25d366; box-shadow: 0 0 10px #25d36688; }
+  .dot.demo { background: #f0b429; box-shadow: 0 0 10px #f0b42966; }
+  .dot.off { background: #f85149; box-shadow: 0 0 10px #f8514966; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card {
+    background: #111820; border: 1px solid #1e2a36; border-radius: 14px;
+    padding: 18px;
+  }
+  .card h2 { font-size: 15px; margin-bottom: 14px; color: #c9d6e2; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat { background: #0d141c; border: 1px solid #1e2a36; border-radius: 10px; padding: 14px 10px; text-align: center; }
+  .stat .num { font-size: 28px; font-weight: 800; color: #25d366; }
+  .stat .lbl { font-size: 11px; color: #8b98a5; text-transform: uppercase; letter-spacing: .8px; margin-top: 4px; }
+  .pairing {
+    text-align: center; padding: 18px 10px; border: 1px dashed #2a3a49;
+    border-radius: 10px; background: #0d141c;
+  }
+  .pairing .code {
+    font-family: "SF Mono", Consolas, "Courier New", monospace;
+    font-size: 34px; font-weight: 800; letter-spacing: 6px; color: #25d366;
+  }
+  .pairing .hint { color: #8b98a5; font-size: 12.5px; margin-top: 10px; line-height: 1.55; }
+  label { display: block; font-size: 12px; color: #8b98a5; margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .7px; }
+  label:first-of-type { margin-top: 0; }
+  input {
+    width: 100%; padding: 11px 12px; border-radius: 9px; font-size: 15px;
+    background: #0d141c; border: 1px solid #263646; color: #e6edf3; outline: none;
+  }
+  input:focus { border-color: #25d366; }
+  button {
+    width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 9px;
+    background: #25d366; color: #06281c; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  button:hover { background: #2ee06f; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .result { margin-top: 12px; font-size: 13.5px; min-height: 18px; line-height: 1.5; }
+  .result.ok { color: #25d366; }
+  .result.err { color: #f85149; }
+  .log-card { margin-top: 16px; }
+  .log-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .log-head h2 { margin-bottom: 0; }
+  .clear-btn {
+    width: auto; margin-top: 0; padding: 6px 14px; font-size: 12.5px;
+    background: #1a2632; color: #c9d6e2; border: 1px solid #263646;
+  }
+  .clear-btn:hover { background: #22303d; }
+  #log {
+    background: #080d12; border: 1px solid #1e2a36; border-radius: 10px;
+    padding: 14px; height: 220px; overflow-y: auto;
+    font-family: "SF Mono", Consolas, "Courier New", monospace;
+    font-size: 12.5px; line-height: 1.7; color: #9fb3c8;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #log .t { color: #5b6b7a; }
+  #log .ok { color: #25d366; }
+  #log .err { color: #f85149; }
+  #log .warn { color: #f0b429; }
+  footer { text-align: center; color: #5b6b7a; font-size: 13px; margin-top: 28px; }
+  .key-row { grid-column: 1 / -1; }
+  .key-note { color: #5b6b7a; font-size: 12px; margin-top: 8px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">CK</div>
+    <div>
+      <h1>ChatKey OTP</h1>
+      <div class="subtitle">WhatsApp OTP Gateway Dashboard</div>
+    </div>
+    <div class="badge"><span class="dot" id="statusDot"></span><span id="statusText">Checking status...</span></div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Stats</h2>
+      <div class="stats">
+        <div class="stat"><div class="num" id="sentToday">-</div><div class="lbl">Sent Today</div></div>
+        <div class="stat"><div class="num" id="queueLength">-</div><div class="lbl">In Queue</div></div>
+        <div class="stat"><div class="num" id="dailyCap">-</div><div class="lbl">Daily Cap</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>WhatsApp Pairing Code</h2>
+      <div class="pairing">
+        <div class="code" id="pairingCode">---- ----</div>
+        <div class="hint" id="pairingHint">
+          In real mode (DEMO_MODE=false) the 8-digit pairing code appears here.
+          On the phone: WhatsApp &gt; Settings &gt; Linked Devices &gt;
+          Link a Device &gt; Link with phone number instead.
+        </div>
+      </div>
+    </div>
+
+    <div class="card key-row">
+      <h2>API Key</h2>
+      <input id="apiKey" type="text" value="demo-secret-key" autocomplete="off" spellcheck="false">
+      <div class="key-note">Used by the test forms below. Demo mode default is demo-secret-key. In real mode, paste the plain secret whose SHA-256 hash is in your .env API_KEYS.</div>
+    </div>
+
+    <div class="card">
+      <h2>Send OTP (Test)</h2>
+      <label for="sendPhone">Phone with country code</label>
+      <input id="sendPhone" type="tel" placeholder="919876543210" autocomplete="off">
+      <label for="sendApp">App name</label>
+      <input id="sendApp" type="text" placeholder="demo" value="demo" autocomplete="off">
+      <button id="sendBtn" type="button">Send OTP</button>
+      <div class="result" id="sendResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Verify OTP</h2>
+      <label for="verifyPhone">Phone with country code</label>
+      <input id="verifyPhone" type="tel" placeholder="919876543210" autocomplete="off">
+      <label for="verifyCode">6-digit code</label>
+      <input id="verifyCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off">
+      <label for="verifyApp">App name</label>
+      <input id="verifyApp" type="text" placeholder="demo" value="demo" autocomplete="off">
+      <button id="verifyBtn" type="button">Verify OTP</button>
+      <div class="result" id="verifyResult"></div>
+    </div>
+  </div>
+
+  <div class="card log-card">
+    <div class="log-head">
+      <h2>Live Log</h2>
+      <button class="clear-btn" id="clearLog" type="button">Clear</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <footer>ChatKey OTP &middot; Built by MITHAIGHAR TOUFIQ</footer>
+</div>
+
+<script>
+  var logEl = document.getElementById('log');
+  var lastStatusKey = '';
+
+  function log(message, cls) {
+    var time = new Date().toLocaleTimeString();
+    var line = document.createElement('div');
+    var t = document.createElement('span');
+    t.className = 't';
+    t.textContent = '[' + time + '] ';
+    var m = document.createElement('span');
+    if (cls) m.className = cls;
+    m.textContent = message;
+    line.appendChild(t);
+    line.appendChild(m);
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function apiKey() {
+    return document.getElementById('apiKey').value.trim();
+  }
+
+  function setResult(id, message, ok) {
+    var el = document.getElementById(id);
+    el.textContent = message;
+    el.className = 'result ' + (ok ? 'ok' : 'err');
+  }
+
+  async function refreshStatus() {
+    try {
+      var res = await fetch('/api/status');
+      var data = await res.json();
+      document.getElementById('sentToday').textContent = data.sentToday;
+      document.getElementById('queueLength').textContent = data.queueLength;
+      document.getElementById('dailyCap').textContent = data.dailyCap;
+
+      var dot = document.getElementById('statusDot');
+      var text = document.getElementById('statusText');
+      var label;
+      if (data.demoMode) {
+        dot.className = 'dot demo';
+        label = 'Demo mode (OTP prints in server console)';
+      } else if (data.connected) {
+        dot.className = 'dot on';
+        label = 'WhatsApp connected';
+      } else {
+        dot.className = 'dot off';
+        label = 'WhatsApp not connected';
+      }
+      text.textContent = label;
+
+      var codeEl = document.getElementById('pairingCode');
+      var hintEl = document.getElementById('pairingHint');
+      if (data.pairingCode) {
+        var raw = String(data.pairingCode).replace(/[^A-Za-z0-9]/g, '');
+        codeEl.textContent = raw.length === 8 ? raw.slice(0, 4) + ' ' + raw.slice(4) : data.pairingCode;
+        hintEl.textContent = 'Enter this code on the phone: WhatsApp > Settings > Linked Devices > Link a Device > Link with phone number instead.';
+      } else if (data.demoMode) {
+        codeEl.textContent = '---- ----';
+        hintEl.textContent = 'Demo mode is on, so no pairing is needed. Set DEMO_MODE=false in .env for real WhatsApp mode and the 8-digit code will appear here.';
+      } else if (data.connected) {
+        codeEl.textContent = 'LINKED';
+        hintEl.textContent = 'WhatsApp is linked and ready to send OTPs.';
+      } else {
+        codeEl.textContent = '---- ----';
+        hintEl.textContent = 'Waiting for the pairing code from the server...';
+      }
+
+      var key = [data.connected, data.demoMode, data.pairingCode || ''].join('|');
+      if (key !== lastStatusKey) {
+        lastStatusKey = key;
+        log('Status: ' + label + (data.pairingCode ? ' | pairing code ready' : ''), data.connected ? 'ok' : (data.demoMode ? 'warn' : 'err'));
+      }
+    } catch (err) {
+      document.getElementById('statusDot').className = 'dot off';
+      document.getElementById('statusText').textContent = 'Server unreachable';
+      if (lastStatusKey !== 'unreachable') {
+        lastStatusKey = 'unreachable';
+        log('Could not reach /api/status: ' + err.message, 'err');
+      }
+    }
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', async function () {
+    var btn = this;
+    var phone = document.getElementById('sendPhone').value.trim();
+    var app = document.getElementById('sendApp').value.trim() || 'demo';
+    btn.disabled = true;
+    log('Sending OTP to ' + phone + ' (app: ' + app + ')...');
+    try {
+      var res = await fetch('/api/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey() },
+        body: JSON.stringify({ phone: phone, app: app })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        setResult('sendResult', data.message, true);
+        log('Send OK: ' + data.message, 'ok');
+        document.getElementById('verifyPhone').value = phone;
+        document.getElementById('verifyApp').value = app;
+      } else {
+        setResult('sendResult', data.error || 'Send failed.', false);
+        log('Send failed: ' + (data.error || res.status), 'err');
+      }
+    } catch (err) {
+      setResult('sendResult', 'Request failed: ' + err.message, false);
+      log('Send request failed: ' + err.message, 'err');
+    }
+    btn.disabled = false;
+    refreshStatus();
+  });
+
+  document.getElementById('verifyBtn').addEventListener('click', async function () {
+    var btn = this;
+    var phone = document.getElementById('verifyPhone').value.trim();
+    var code = document.getElementById('verifyCode').value.trim();
+    var app = document.getElementById('verifyApp').value.trim() || 'demo';
+    btn.disabled = true;
+    log('Verifying OTP for ' + phone + ' (app: ' + app + ')...');
+    try {
+      var res = await fetch('/api/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey() },
+        body: JSON.stringify({ phone: phone, code: code, app: app })
+      });
+      var data = await res.json();
+      if (data.ok) {
+        setResult('verifyResult', data.message, true);
+        log('Verify OK: ' + data.message, 'ok');
+      } else {
+        setResult('verifyResult', data.error || 'Verify failed.', false);
+        log('Verify failed: ' + (data.error || res.status), 'err');
+      }
+    } catch (err) {
+      setResult('verifyResult', 'Request failed: ' + err.message, false);
+      log('Verify request failed: ' + err.message, 'err');
+    }
+    btn.disabled = false;
+    refreshStatus();
+  });
+
+  document.getElementById('clearLog').addEventListener('click', function () {
+    logEl.innerHTML = '';
+    log('Log cleared.');
+  });
+
+  log('Dashboard loaded. Polling /api/status every 3 seconds.');
+  refreshStatus();
+  setInterval(refreshStatus, 3000);
+</script>
+</body>
+</html>
