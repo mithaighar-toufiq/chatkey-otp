@@ -1,3 +1,44 @@
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:050807,50:0a2e22,100:2dffb3&height=220&section=header&text=CHATKEY%20OTP&fontSize=52&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=ChatKey%20OTP%20-%20free%20WhatsApp%20OTP%20gateway%2C%20send%20OTP%20from%20your%20own%20number&descAlignY=60&descSize=16" width="100%"/>
+
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=20&duration=2200&pause=600&color=2DFFB3&center=true&vCenter=true&width=760&lines=Express%20API%3A%20send%20and%20verify%206-digit%20OTPs;OTPs%20stored%20only%20as%20salted%20SHA-256%20hashes%2C%205%20minute%20expiry%2C;API%20key%20auth%20per%20app%3B%20keys%20stored%20only%20as%20SHA-256%20hashes%20in%20)](https://github.com/mithaighar-toufiq/chatkey-otp)
+
+![Language](https://img.shields.io/badge/JavaScript-2dffb3?style=for-the-badge)
+![Stars](https://img.shields.io/github/stars/mithaighar-toufiq/chatkey-otp?style=for-the-badge&color=ffd700)
+![Built by](https://img.shields.io/badge/Built%20by-MITHAIGHAR%20TOUFIQ-black?style=for-the-badge)
+
+</div>
+
+---
+
+ChatKey OTP - free WhatsApp OTP gateway, send OTP from your own number
+
+## Features
+
+| Feature | Details |
+|---|---|
+| **Express API** | Express API: send and verify 6-digit OTPs |
+| **Feature** | OTPs stored only as salted SHA-256 hashes, 5 minute expiry, |
+| **Feature** | API key auth per app; keys stored only as SHA-256 hashes in config |
+| **Feature** | WhatsApp login with the 8-digit pairing code (no QR scan), |
+| **Anti-ban queue** | Anti-ban queue: one message at a time, randomized 3-8 second gap |
+| **Demo mode** | Demo mode: runs with no WhatsApp number at all, OTP prints in the |
+| **Dashboard UI at /dashboard** | Dashboard UI at /dashboard: connection status, pairing code, |
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[User] --> B[ChatKey OTP]
+    B --> C[Core Features]
+    C --> D[Result]
+```
+
+---
+
+## Project Details
+
 # ChatKey OTP
 
 Free, self-hosted WhatsApp OTP gateway. Stop paying for SMS OTP APIs:
@@ -204,3 +245,15 @@ test/smoke-test.js  End-to-end demo mode test
 MIT
 
 Built by MITHAIGHAR TOUFIQ
+
+---
+
+<div align="center">
+
+### Built by MITHAIGHAR TOUFIQ
+
+Founder, TOUSI — Agentic AI Ecosystem
+
+[GitHub](https://github.com/mithaighar-toufiq) · [X](https://x.com/Toufiq_ts)
+
+</div>
